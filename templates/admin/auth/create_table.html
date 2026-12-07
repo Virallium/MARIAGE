@@ -1,0 +1,83 @@
+{% extends 'admin_form.html' %}
+
+{% block title %}Nouvelle table — Administration{% endblock %}
+
+{% block retour_url %}{% url 'list_tables' %}{% endblock %}
+{% block retour_texte %}Tables{% endblock %}
+{% block annuler_url %}{% url 'list_tables' %}{% endblock %}
+
+{% block icone %}
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="10" rx="8" ry="3.5"/><path d="M12 13.5V21M8 21h8"/></svg>
+{% endblock %}
+{% block form_label %}Organisation{% endblock %}
+{% block titre %}Nouvelle table{% endblock %}
+{% block sous_titre %}Donnez un nom à la table et indiquez son nombre de places.{% endblock %}
+{% block bouton_texte %}Créer la table{% endblock %}
+
+{% block form_head %}
+<style>
+  .table-ronde { position: relative; width: 210px; height: 210px; margin: 22px auto 10px; }
+  .table-ronde .plateau {
+    position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 1px solid var(--or); background: radial-gradient(circle, rgba(184,147,74,.22), rgba(184,147,74,.05));
+    box-shadow: 0 0 30px rgba(184,147,74,.18);
+  }
+  .plateau b { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 44px; font-weight: 600; line-height: 1; color: var(--or-clair); font-variant-numeric: tabular-nums; }
+  .plateau span { font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: #BFB39B; }
+  .siege {
+    position: absolute; left: 50%; top: 50%; width: var(--t, 14px); height: var(--t, 14px); margin: calc(var(--t, 14px) / -2);
+    border-radius: 50%; background: var(--or); transform: rotate(var(--a)) translateY(-90px);
+    animation: siege-entree .55s var(--ease) both; animation-delay: var(--d, 0s);
+  }
+  @keyframes siege-entree { from { opacity: 0; transform: rotate(var(--a)) translateY(-30px) scale(.2); } to { opacity: 1; transform: rotate(var(--a)) translateY(-90px); } }
+  .ap-note { margin-top: 12px; font-size: 12px; color: #BFB39B; }
+</style>
+{% endblock %}
+
+{% block apercu %}
+  <div class="table-ronde" id="ap-rond" aria-hidden="true">
+    <div class="plateau"><b id="ap-nb">0</b><span id="ap-places">place</span></div>
+  </div>
+  <h3 id="ap-nom" class="vide">Nom de la table</h3>
+  <p class="ap-note">Chaque point représente une place assise.</p>
+{% endblock %}
+
+{% block form_scripts %}
+<script>
+  (function () {
+    var cap = document.getElementById('id_capacite');
+    var desc = document.getElementById('id_description');
+    if (!cap && !desc) return;
+    var rond = document.getElementById('ap-rond');
+    var nb = document.getElementById('ap-nb');
+    var lib = document.getElementById('ap-places');
+    var nom = document.getElementById('ap-nom');
+
+    function dessiner() {
+      var n = cap ? parseInt(cap.value, 10) : 0;
+      if (isNaN(n) || n < 0) n = 0;
+      nb.textContent = n;
+      lib.textContent = n > 1 ? 'places' : 'place';
+
+      rond.querySelectorAll('.siege').forEach(function (s) { s.remove(); });
+      var visibles = Math.min(n, 40), taille = visibles > 24 ? 9 : 14;
+      for (var i = 0; i < visibles; i++) {
+        var s = document.createElement('span');
+        s.className = 'siege';
+        s.style.setProperty('--a', (360 / visibles * i) + 'deg');
+        s.style.setProperty('--t', taille + 'px');
+        s.style.setProperty('--d', (i * 0.025) + 's');
+        rond.appendChild(s);
+      }
+
+      var texte = desc ? desc.value.trim() : '';
+      nom.textContent = texte || 'Nom de la table';
+      nom.classList.toggle('vide', !texte);
+    }
+    if (cap) cap.addEventListener('input', dessiner);
+    if (desc) desc.addEventListener('input', dessiner);
+    dessiner();
+  })();
+</script>
+{% endblock %}

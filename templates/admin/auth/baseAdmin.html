@@ -1,0 +1,188 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#241C14">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Administration — Raphaël & Beniel{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Great+Vibes&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===== Mêmes variables que base.html ===== */
+    :root {
+      --ivoire: #FAF6EE;
+      --creme: #F1E9DA;
+      --or: #B8934A;
+      --or-clair: #E3CB93;
+      --nuit: #241C14;
+      --texte: #3B3226;
+      --doux: #7A6E5D;
+      --ligne: rgba(184,147,74,.35);
+      --rouge: #B4443A;
+      --vert: #3F7D4E;
+      --ease: cubic-bezier(.22,.8,.24,1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Montserrat', system-ui, sans-serif; font-size: 15px; line-height: 1.6;
+      background: var(--ivoire); color: var(--texte); min-height: 100vh; min-height: 100svh;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--or); }
+    .script { font-family: 'Great Vibes', cursive; font-weight: 400; line-height: 1.1; }
+    .label {
+      font-size: 11px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or);
+    }
+    h1, h2, h3 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; line-height: 1.2; }
+    h1 { font-size: 38px; margin-bottom: 6px; }
+    h2 { font-size: 28px; margin: 28px 0 12px; }
+
+    /* ===== Barre du haut ===== */
+    .topbar {
+      position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 24px;
+      padding: 12px 28px; padding-top: calc(12px + env(safe-area-inset-top, 0px));
+      background: var(--nuit); border-bottom: 1px solid var(--or);
+    }
+    .marque { display: flex; align-items: center; gap: 12px; text-decoration: none; flex: none; }
+    .marque .script { font-size: 30px; color: var(--or-clair); }
+    .marque .label { color: var(--or); font-size: 9px; padding-left: 12px; border-left: 1px solid var(--ligne); }
+    .menu { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+    .menu::-webkit-scrollbar { display: none; }
+    .menu a {
+      position: relative; padding: 8px 14px; color: #BFB39B; text-decoration: none; white-space: nowrap;
+      font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; transition: color .4s ease;
+    }
+    .menu a::after {
+      content: ''; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 1px; background: var(--or);
+      transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease);
+    }
+    .menu a:hover, .menu a.actif { color: var(--or-clair); }
+    .menu a:hover::after, .menu a.actif::after { transform: scaleX(1); }
+    .deconnexion { flex: none; margin: 0; }
+    .deconnexion button {
+      padding: 8px 16px; background: transparent; color: var(--or-clair); border: 1px solid var(--or); cursor: pointer;
+      font-family: inherit; font-size: 11px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase;
+      transition: background .4s ease, color .4s ease;
+    }
+    .deconnexion button:hover { background: var(--or); color: var(--nuit); }
+
+    /* ===== Contenu ===== */
+    .conteneur { max-width: 1080px; margin: 0 auto; padding: 36px 20px 80px; animation: entree .7s var(--ease); }
+    @keyframes entree { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+    /* ===== Messages ===== */
+    .messages { display: grid; gap: 10px; margin-bottom: 20px; }
+    .msg {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 16px; border-left: 4px solid var(--or); background: #fffdf8; box-shadow: 0 4px 16px rgba(59,50,38,.08);
+      animation: glisse .6s var(--ease);
+    }
+    .msg.success { border-color: var(--vert); color: #2d5e39; }
+    .msg.error   { border-color: var(--rouge); color: #8c2f27; }
+    .msg.warning { border-color: #C9962B; color: #7a5a14; }
+    .msg-x { background: none; border: 0; color: inherit; font-size: 15px; cursor: pointer; opacity: .6; }
+    .msg-x:hover { opacity: 1; }
+    .msg.ferme { opacity: 0; transform: translateX(30px); transition: all .4s ease; }
+    @keyframes glisse { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+    /* ===== Boutons (compatibles avec les anciens templates) ===== */
+    .btn {
+      display: inline-block; padding: 9px 18px; border: 1px solid var(--or); background: var(--or); color: var(--nuit);
+      font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+      text-decoration: none; cursor: pointer; transition: transform .3s var(--ease), box-shadow .3s ease, background .3s ease;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(184,147,74,.3); }
+    .btn-danger { background: var(--rouge); border-color: var(--rouge); color: #fff; }
+    .btn-gray { background: transparent; color: var(--doux); border-color: var(--ligne); }
+
+    /* ===== Tableaux ===== */
+    table { width: 100%; border-collapse: collapse; background: #fffdf8; box-shadow: 0 6px 24px rgba(59,50,38,.07); }
+    th { background: var(--nuit); color: var(--or-clair); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; font-weight: 500; }
+    th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid rgba(184,147,74,.2); }
+    tbody tr { transition: background .3s ease; }
+    tbody tr:hover { background: var(--creme); }
+
+    /* ===== Formulaires ===== */
+    form p { margin-bottom: 16px; }
+    label { display: block; font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--doux); margin-bottom: 6px; }
+    .form-control, form input:not([type=checkbox]):not([type=radio]), form select, form textarea {
+      width: 100%; max-width: 420px; padding: 11px 13px; font-family: inherit; font-size: 15px; color: var(--texte);
+      background: #fffdf8; border: 1px solid var(--ligne); outline: none; transition: border-color .3s ease, box-shadow .3s ease;
+    }
+    .form-control:focus, form input:focus, form select:focus, form textarea:focus { border-color: var(--or); box-shadow: 0 0 0 3px rgba(184,147,74,.2); }
+    .errorlist { list-style: none; color: var(--rouge); font-size: 13px; margin: 4px 0; }
+
+    @media (max-width: 720px) {
+      .topbar { flex-wrap: wrap; gap: 10px; padding: 10px 16px; }
+      .marque .label { display: none; }
+      .menu { order: 3; width: 100%; margin-left: 0; }
+      .deconnexion { margin-left: auto; }
+      h1 { font-size: 32px; }
+      th, td { padding: 10px 8px; font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+{% block nav %}
+  {% if user.is_authenticated %}
+  <header class="topbar">
+    <a class="marque" href="{% url 'admin_dashboard' %}">
+      <span class="script">Raphaël &amp; Beniel</span>
+      <span class="label">Administration</span>
+    </a>
+
+    {% with u=request.resolver_match.url_name %}
+    <nav class="menu" aria-label="Navigation principale">
+      <a href="{% url 'admin_dashboard' %}" class="{% if u == 'admin_dashboard' %}actif{% endif %}">Dashboard</a>
+      <a href="{% url 'list_tables' %}" class="{% if u == 'list_tables' or u == 'create_table' or u == 'modify_table' %}actif{% endif %}">Tables</a>
+      <a href="{% url 'list_invitations' %}" class="{% if u == 'list_invitations' or u == 'create_invitation' or u == 'modify_invitation' %}actif{% endif %}">Invitations</a>
+      <a href="{% url 'list_invites' %}" class="{% if u == 'list_invites' or u == 'create_invite' or u == 'modify_invite' %}actif{% endif %}">Invités</a>
+    </nav>
+    {% endwith %}
+
+    <!-- Déconnexion en POST (protégée par le jeton CSRF) -->
+    <form class="deconnexion" method="post" action="{% url 'logout_admin' %}">
+      {% csrf_token %}
+      <button type="submit" title="Connecté en tant que {{ user.get_username }}">Déconnexion</button>
+    </form>
+  </header>
+  {% endif %}
+{% endblock %}
+
+<main class="{% block main_class %}conteneur{% endblock %}">
+  {% block messages %}
+    {% if messages %}
+    <div class="messages">
+      {% for message in messages %}
+        <div class="msg {{ message.tags }}" role="alert">
+          <span>{{ message }}</span>
+          <button type="button" class="msg-x" aria-label="Fermer">✕</button>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endblock %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<script>
+  // Fermeture des messages (clic ou automatique après 6 secondes)
+  document.querySelectorAll('.msg').forEach(function (m) {
+    function fermer() { m.classList.add('ferme'); setTimeout(function () { m.remove(); }, 400); }
+    m.querySelector('.msg-x').addEventListener('click', fermer);
+    setTimeout(fermer, 6000);
+  });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

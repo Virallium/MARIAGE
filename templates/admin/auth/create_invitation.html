@@ -1,0 +1,89 @@
+{% extends 'admin_form.html' %}
+
+{% block title %}Nouvelle invitation — Administration{% endblock %}
+
+{% block retour_url %}{% url 'list_invitations' %}{% endblock %}
+{% block retour_texte %}Invitations{% endblock %}
+{% block annuler_url %}{% url 'list_invitations' %}{% endblock %}
+
+{% block icone %}
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+{% endblock %}
+{% block form_label %}Organisation{% endblock %}
+{% block titre %}Nouvelle invitation{% endblock %}
+{% block sous_titre %}Choisissez l'invité, sa table et le type d'invitation.{% endblock %}
+{% block bouton_texte %}Créer l'invitation{% endblock %}
+
+{% block form_head %}
+<style>
+  .ap-type { display: flex; justify-content: center; gap: 6px; margin: 20px 0 10px; color: var(--or-clair); }
+  .ap-type svg { width: 46px; height: 46px; padding: 9px; border: 1px solid var(--or); border-radius: 50%; background: rgba(184,147,74,.1); animation: rebond .5s var(--ease) both; }
+  .ap-type svg:nth-child(2) { animation-delay: .1s; }
+  .ap-type.singleton svg:nth-child(2) { display: none; }
+  .ap-type.vide { opacity: .45; }
+  @keyframes rebond { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+
+  .ap-fleche { margin: 14px auto; width: 1px; height: 30px; background: linear-gradient(var(--or), transparent); position: relative; }
+  .ap-fleche::after { content: ''; position: absolute; left: -4px; bottom: -1px; width: 8px; height: 8px; border-right: 1px solid var(--or); border-bottom: 1px solid var(--or); transform: rotate(45deg); }
+  .ap-table { padding: 14px 12px; border: 1px solid rgba(184,147,74,.5); background: rgba(184,147,74,.08); }
+  .ap-table strong { display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: 600; color: var(--or-clair); word-break: break-word; }
+  .ap-table.vide { opacity: .55; }
+</style>
+{% endblock %}
+
+{% block apercu %}
+  <div class="ap-type vide" id="ap-icones" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.7 3.5-5.5 7-5.5s6.3 1.8 7 5.5"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.7 3.5-5.5 7-5.5s6.3 1.8 7 5.5"/></svg>
+  </div>
+  <h3 id="ap-invite" class="vide">Invité</h3>
+  <span class="pastille" id="ap-type" style="opacity:.55">Type d'invitation</span>
+
+  <div class="ap-fleche" aria-hidden="true"></div>
+
+  <div class="ap-table vide" id="ap-table-bloc">
+    <span class="label">Table</span>
+    <strong id="ap-table">Aucune table choisie</strong>
+  </div>
+{% endblock %}
+
+{% block form_scripts %}
+<script>
+  (function () {
+    var type = document.getElementById('id_type_invitation');
+    var invite = document.getElementById('id_idInvites');
+    var table = document.getElementById('id_idTable');
+    if (!type && !invite && !table) return;
+
+    var icones = document.getElementById('ap-icones');
+    var pType = document.getElementById('ap-type');
+    var pInvite = document.getElementById('ap-invite');
+    var pTable = document.getElementById('ap-table');
+    var blocTable = document.getElementById('ap-table-bloc');
+
+    function choix(sel) {
+      if (!sel || !sel.value) return '';
+      return sel.options[sel.selectedIndex].text.trim();
+    }
+
+    function maj() {
+      var t = type && type.value ? type.value : '';
+      icones.classList.toggle('vide', !t);
+      icones.classList.toggle('singleton', t.toLowerCase() === 'singleton');
+      pType.textContent = t || "Type d'invitation";
+      pType.style.opacity = t ? '1' : '.55';
+
+      var i = choix(invite);
+      pInvite.textContent = i || 'Invité';
+      pInvite.classList.toggle('vide', !i);
+
+      var tb = choix(table);
+      pTable.textContent = tb || 'Aucune table choisie';
+      blocTable.classList.toggle('vide', !tb);
+    }
+
+    [type, invite, table].forEach(function (c) { if (c) c.addEventListener('change', maj); });
+    maj();
+  })();
+</script>
+{% endblock %}

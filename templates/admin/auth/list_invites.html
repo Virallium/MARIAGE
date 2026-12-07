@@ -1,0 +1,318 @@
+{% extends 'admin/auth/baseAdmin.html' %}
+
+{% block title %}Invités — Administration{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ===== list_tables : réutilise les variables et classes de admin_base.html ===== */
+
+  .retour-dash { display: inline-block; margin-bottom: 14px; font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; text-decoration: none; color: var(--doux); transition: color .3s ease, transform .4s var(--ease); }
+  .retour-dash:hover { color: var(--or); transform: translateX(-4px); }
+
+  .entete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 28px; }
+  .entete h1 { margin-bottom: 2px; }
+  .entete p { color: var(--doux); }
+
+  /* ===== Mini statistiques ===== */
+  .stats-mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .mini {
+    padding: 18px 20px; background: #fffdf8; border: 1px solid var(--ligne); border-left: 3px solid var(--or);
+    opacity: 0; animation: monte .7s var(--ease) calc(var(--i) * .1s) forwards;
+    transition: transform .5s var(--ease), box-shadow .5s ease;
+  }
+  .mini:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(59,50,38,.1); }
+  .mini .chiffre { display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 40px; font-weight: 600; line-height: 1.05; color: var(--nuit); font-variant-numeric: tabular-nums; }
+  .mini .label { display: block; margin-top: 4px; }
+
+  /* ===== Barre d'outils ===== */
+  .outils { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .recherche { position: relative; flex: 1 1 260px; max-width: 380px; }
+  .recherche svg { position: absolute; left: 14px; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); color: var(--or); pointer-events: none; }
+  .recherche input, .tri select {
+    width: 100%; padding: 11px 14px; font-family: inherit; font-size: 14px; color: var(--texte);
+    background: #fffdf8; border: 1px solid var(--ligne); outline: none; transition: border-color .3s ease, box-shadow .3s ease;
+  }
+  .recherche input { padding-left: 42px; }
+  .recherche input:focus, .tri select:focus { border-color: var(--or); box-shadow: 0 0 0 3px rgba(184,147,74,.2); }
+  .tri { flex: 0 0 auto; }
+  .tri select { cursor: pointer; padding-right: 30px; }
+  .resultat { margin-left: auto; font-size: 12px; letter-spacing: .08em; color: var(--doux); }
+
+  /* ===== Tableau ===== */
+  .cadre { overflow-x: auto; background: #fffdf8; border: 1px solid var(--ligne); box-shadow: 0 8px 28px rgba(59,50,38,.07); }
+  .cadre table { box-shadow: none; min-width: 560px; }
+  .cadre tbody tr { opacity: 0; animation: monte .6s var(--ease) calc(min(var(--i, 0), 14) * 45ms + .3s) forwards; }
+  .cadre tbody tr.cache { display: none; }
+  td.num { width: 56px; color: var(--or); font-weight: 600; font-variant-numeric: tabular-nums; }
+  td.nom { font-weight: 500; }
+  td.actions { text-align: right; white-space: nowrap; }
+  td.actions form { display: inline; margin: 0; }
+
+  .pastille { display: inline-block; padding: 3px 11px; border: 1px solid rgba(184,147,74,.5); border-radius: 20px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--or); white-space: nowrap; }
+
+  .jauge { min-width: 130px; }
+  .jauge small { display: block; margin-bottom: 4px; font-size: 11px; color: var(--doux); letter-spacing: .06em; }
+  .barre { height: 6px; background: rgba(184,147,74,.2); border-radius: 6px; overflow: hidden; }
+  .barre i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--or), var(--or-clair)); border-radius: 6px; transition: width 1.2s var(--ease); }
+  .barre i.ok { background: var(--vert); }
+  .barre i.proche { background: #C9962B; }
+  .barre i.plein { background: var(--rouge); }
+
+  .act {
+    display: inline-block; padding: 5px 11px; margin-left: 4px; background: transparent; cursor: pointer;
+    border: 1px solid var(--ligne); color: var(--texte); font-family: inherit; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; text-decoration: none;
+    transition: background .3s ease, color .3s ease, border-color .3s ease;
+  }
+  .act:hover { background: var(--or); border-color: var(--or); color: var(--nuit); }
+  .act.danger:hover { background: var(--rouge); border-color: var(--rouge); color: #fff; }
+
+  /* ===== États vides ===== */
+  .vide, .aucun { padding: 52px 22px; text-align: center; color: var(--doux); background: #fffdf8; border: 1px solid var(--ligne); }
+  .vide svg, .aucun svg { width: 46px; height: 46px; margin-bottom: 10px; color: var(--or-clair); }
+  .vide p, .aucun p { margin-bottom: 16px; }
+  .aucun { display: none; border-top: 0; }
+  .aucun.visible { display: block; }
+
+  @keyframes monte { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+  /* ===== Confirmation de suppression ===== */
+  #confirmation { border: 1px solid var(--or); background: var(--ivoire); padding: 0; margin: auto; width: min(92vw, 420px); box-shadow: 0 30px 80px rgba(0,0,0,.45); text-align: center; }
+  #confirmation[open] { animation: ouvre .45s var(--ease); }
+  #confirmation::backdrop { background: rgba(36,28,20,.75); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  @keyframes ouvre { from { opacity: 0; transform: translateY(24px) scale(.95); } to { opacity: 1; transform: none; } }
+  .cf-corps { padding: 30px 26px 10px; }
+  .cf-corps .alerte-ico { width: 54px; height: 54px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--rouge); color: var(--rouge); }
+  .cf-corps .alerte-ico svg { width: 26px; height: 26px; }
+  .cf-corps h3 { font-size: 26px; margin-bottom: 6px; }
+  .cf-corps p { color: var(--doux); }
+  .cf-pied { display: flex; gap: 12px; justify-content: center; padding: 18px 26px 26px; }
+
+  @media (max-width: 720px) {
+    .recherche { max-width: none; }
+    .resultat { margin-left: 0; width: 100%; }
+    .act { padding: 5px 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mini, .cadre tbody tr { opacity: 1 !important; animation: none !important; }
+    .barre i { transition: none; }
+  }
+
+  /* ===== Spécifique aux listes filtrables ===== */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    padding: 6px 14px; border: 1px solid var(--ligne); background: #fffdf8; cursor: pointer; color: var(--doux);
+    font-family: inherit; font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    transition: border-color .3s ease, color .3s ease, background .3s ease;
+  }
+  .chip:hover { border-color: var(--or); color: var(--or); }
+  .chip.actif { background: var(--nuit); border-color: var(--nuit); color: var(--or-clair); }
+  .chip b { margin-left: 8px; font-weight: 600; color: var(--or); }
+  .chip.actif b { color: var(--or-clair); }
+  .mini .chiffre.petit { font-size: 26px; padding-top: 8px; }
+  .sous { display: block; font-size: 12px; font-weight: 400; color: var(--doux); }
+  .pastille.couple { background: rgba(184,147,74,.14); }
+  .pastille.singleton { color: var(--doux); border-color: var(--ligne); }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 300; transform: translate(-50%, 20px);
+    padding: 11px 22px; background: var(--nuit); color: var(--or-clair); border: 1px solid var(--or);
+    font-size: 13px; letter-spacing: .06em; opacity: 0; pointer-events: none;
+    transition: opacity .4s ease, transform .5s var(--ease);
+  }
+  .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+  <a class="retour-dash" href="{% url 'admin_dashboard' %}">← Dashboard</a>
+
+  <div class="entete">
+    <div>
+      <p class="label">Organisation</p>
+      <h1>Invités</h1>
+      <p>La liste des personnes invitées, classées par catégorie.</p>
+    </div>
+    <a class="btn" href="{% url 'create_invite' %}">+ Nouvel invité</a>
+  </div>
+
+  {% if invites %}
+
+  <div class="stats-mini">
+    <div class="mini" style="--i:0"><span class="chiffre" id="st-total">0</span><span class="label">Invités</span></div>
+    <div class="mini" style="--i:1"><span class="chiffre" id="st-cats">0</span><span class="label">Catégories</span></div>
+    <div class="mini" style="--i:2"><span class="chiffre petit" id="st-top">—</span><span class="label">Catégorie principale</span></div>
+  </div>
+
+  <div class="chips" id="chips" aria-label="Filtrer par catégorie"></div>
+
+  <div class="outils">
+    <div class="recherche">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="recherche" placeholder="Rechercher un invité…" aria-label="Rechercher un invité" autocomplete="off">
+    </div>
+    <div class="tri">
+      <select id="tri" aria-label="Trier les invités">
+        <option value="defaut">Catégorie puis nom</option>
+        <option value="nom">Nom (A → Z)</option>
+        <option value="prenom">Prénom (A → Z)</option>
+      </select>
+    </div>
+    <span class="resultat" id="resultat" aria-live="polite"></span>
+  </div>
+
+  <div class="cadre">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Invité</th><th>Catégorie</th><th></th></tr>
+      </thead>
+      <tbody id="corps">
+        {% for invite in invites %}
+        <tr style="--i:{{ forloop.counter0 }}"
+            data-ordre="{{ forloop.counter0 }}"
+            data-cat="{{ invite.get_categorie_display }}"
+            data-nom="{{ invite.nom|lower }} {{ invite.postnom|lower }} {{ invite.prenom|lower }}"
+            data-nomfam="{{ invite.nom|lower }}"
+            data-prenom="{{ invite.prenom|lower }}">
+          <td class="num">{{ forloop.counter }}</td>
+          <td class="nom">{{ invite.nom }} {{ invite.postnom }} {{ invite.prenom }}</td>
+          <td><span class="pastille">{{ invite.get_categorie_display }}</span></td>
+          <td class="actions">
+            <a class="act" href="{% url 'modify_invite' invite.pk %}">Modifier</a>
+            <form method="post" action="{% url 'delete_invite' invite.pk %}" class="suppr" data-nom="{{ invite.nom }} {{ invite.prenom }}">
+              {% csrf_token %}<button type="submit" class="act danger">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="aucun" id="aucun">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8.5 11h5"/></svg>
+      <p>Aucun invité ne correspond à votre recherche.</p>
+    </div>
+  </div>
+
+  {% else %}
+
+  <div class="vide">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/></svg>
+    <p>Aucun invité pour le moment.</p>
+    <a class="btn" href="{% url 'create_invite' %}">Ajouter le premier invité</a>
+  </div>
+
+  {% endif %}
+
+  <dialog id="confirmation" aria-labelledby="cf-titre">
+    <div class="cf-corps">
+      <div class="alerte-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></div>
+      <h3 id="cf-titre">Supprimer cet invité ?</h3>
+      <p id="cf-texte"></p>
+    </div>
+    <div class="cf-pied">
+      <button type="button" class="btn btn-gray" id="cf-non">Annuler</button>
+      <button type="button" class="btn btn-danger" id="cf-oui">Supprimer</button>
+    </div>
+  </dialog>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var MESSAGE_SUPPR = "L'invité « %NOM% » sera supprimé définitivement, ainsi que ses invitations.";
+
+    var reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function compter(el, cible) {
+      if (!el) return;
+      if (reduit || cible === 0) { el.textContent = cible; return; }
+      var debut = null, duree = 1100;
+      function pas(t) {
+        if (!debut) debut = t;
+        var p = Math.min((t - debut) / duree, 1);
+        el.textContent = Math.round(cible * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(pas);
+      }
+      requestAnimationFrame(pas);
+    }
+
+    var corps = document.getElementById('corps');
+
+    if (corps) {
+      var lignes = Array.prototype.slice.call(corps.querySelectorAll('tr'));
+
+      /* ---------- Catégories (pastilles générées) ---------- */
+      var cats = {};
+      lignes.forEach(function (l) { cats[l.dataset.cat] = (cats[l.dataset.cat] || 0) + 1; });
+      var noms = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; });
+
+      compter(document.getElementById('st-total'), lignes.length);
+      compter(document.getElementById('st-cats'), noms.length);
+      if (noms.length) document.getElementById('st-top').textContent = noms[0] + ' (' + cats[noms[0]] + ')';
+
+      var filtre = '';
+      var zone = document.getElementById('chips');
+      function pastille(label, valeur, n, actif) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip' + (actif ? ' actif' : ''); b.dataset.f = valeur;
+        b.appendChild(document.createTextNode(label));
+        var c = document.createElement('b'); c.textContent = n; b.appendChild(c);
+        return b;
+      }
+      zone.appendChild(pastille('Toutes', '', lignes.length, true));
+      noms.forEach(function (c) { zone.appendChild(pastille(c, c, cats[c], false)); });
+
+      /* ---------- Filtres ---------- */
+      var champ = document.getElementById('recherche');
+      var resultat = document.getElementById('resultat');
+      var aucun = document.getElementById('aucun');
+      function appliquer() {
+        var q = champ.value.trim().toLowerCase(), n = 0;
+        lignes.forEach(function (l) {
+          var ok = (!filtre || l.dataset.cat === filtre) && (!q || l.dataset.nom.indexOf(q) !== -1);
+          l.classList.toggle('cache', !ok);
+          if (ok) n++;
+        });
+        aucun.classList.toggle('visible', n === 0);
+        resultat.textContent = (q || filtre) ? n + ' résultat' + (n > 1 ? 's' : '') + ' sur ' + lignes.length : '';
+      }
+      champ.addEventListener('input', appliquer);
+      zone.addEventListener('click', function (e) {
+        var b = e.target.closest('.chip');
+        if (!b) return;
+        zone.querySelectorAll('.chip').forEach(function (x) { x.classList.remove('actif'); });
+        b.classList.add('actif');
+        filtre = b.dataset.f;
+        appliquer();
+      });
+
+      /* ---------- Tri ---------- */
+      document.getElementById('tri').addEventListener('change', function (e) {
+        var mode = e.target.value;
+        lignes.sort(function (a, b) {
+          if (mode === 'nom') return a.dataset.nomfam.localeCompare(b.dataset.nomfam, 'fr');
+          if (mode === 'prenom') return a.dataset.prenom.localeCompare(b.dataset.prenom, 'fr');
+          return (parseInt(a.dataset.ordre, 10) || 0) - (parseInt(b.dataset.ordre, 10) || 0);
+        });
+        lignes.forEach(function (l, i) { corps.appendChild(l); l.querySelector('.num').textContent = i + 1; });
+      });
+    }
+
+    var dlg = document.getElementById('confirmation');
+    var texte = document.getElementById('cf-texte');
+    var cible = null;
+    document.querySelectorAll('form.suppr').forEach(function (f) {
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        cible = f;
+        texte.textContent = MESSAGE_SUPPR.replace('%NOM%', f.dataset.nom || '');
+        dlg.showModal();
+      });
+    });
+    document.getElementById('cf-non').addEventListener('click', function () { dlg.close(); });
+    document.getElementById('cf-oui').addEventListener('click', function () { dlg.close(); if (cible) cible.submit(); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+  })();
+</script>
+{% endblock %}

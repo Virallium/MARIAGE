@@ -1,0 +1,36 @@
+{% extends 'admin/auth/baseAdmin.html' %}
+{% block title %}Tables{% endblock %}
+
+{% block content %}
+  <h1>Tables</h1>
+  <p><a href="{% url 'create_table' %}" class="btn">+ Nouvelle table</a></p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Nom</th>
+        <th>Capacité</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for table in tables %}
+        <tr>
+          <td>{{ table }}</td>
+          <td>{{ table.capacite }}</td>
+          <td>
+            <a href="{% url 'modify_table' table.pk %}" class="btn">Modifier</a>
+            <form method="post" action="{% url 'delete_table' table.pk %}"
+                  style="display:inline"
+                  onsubmit="return confirm('Supprimer cette table ?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3">Aucune table pour le moment.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

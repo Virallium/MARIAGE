@@ -1,0 +1,80 @@
+{% extends 'admin_form.html' %}
+
+{% block title %}Nouvel invité — Administration{% endblock %}
+
+{% block retour_url %}{% url 'list_invites' %}{% endblock %}
+{% block retour_texte %}Invités{% endblock %}
+{% block annuler_url %}{% url 'list_invites' %}{% endblock %}
+
+{% block icone %}
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg>
+{% endblock %}
+{% block form_label %}Organisation{% endblock %}
+{% block titre %}Nouvel invité{% endblock %}
+{% block sous_titre %}Renseignez l'identité de la personne et sa catégorie.{% endblock %}
+{% block bouton_texte %}Ajouter l'invité{% endblock %}
+
+{% block form_head %}
+<style>
+  .avatar {
+    position: relative; width: 104px; height: 104px; margin: 22px auto 14px; display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid var(--or); background: radial-gradient(circle, rgba(184,147,74,.22), rgba(184,147,74,.05));
+    font-family: 'Cormorant Garamond', Georgia, serif; font-size: 42px; font-weight: 600; letter-spacing: .04em; color: var(--or-clair);
+    box-shadow: 0 0 30px rgba(184,147,74,.18);
+  }
+  .avatar::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 1px dashed rgba(184,147,74,.55); animation: tourne 30s linear infinite; }
+  .avatar.change { animation: rebond .45s var(--ease); }
+  @keyframes rebond { 0% { transform: scale(.88); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+</style>
+{% endblock %}
+
+{% block apercu %}
+  <div class="avatar" id="ap-avatar" aria-hidden="true">?</div>
+  <h3 id="ap-nom" class="vide">Nom de l'invité</h3>
+  <span class="pastille" id="ap-cat">Catégorie</span>
+{% endblock %}
+
+{% block form_scripts %}
+<script>
+  (function () {
+    var champs = {
+      nom: document.getElementById('id_nom'),
+      postnom: document.getElementById('id_postnom'),
+      prenom: document.getElementById('id_prenom'),
+      cat: document.getElementById('id_categorie')
+    };
+    if (!champs.nom && !champs.prenom) return;
+
+    var avatar = document.getElementById('ap-avatar');
+    var nom = document.getElementById('ap-nom');
+    var cat = document.getElementById('ap-cat');
+    var dernier = '?';
+
+    function val(c) { return c ? c.value.trim() : ''; }
+
+    function maj() {
+      var parties = [val(champs.nom), val(champs.postnom), val(champs.prenom)].filter(Boolean);
+      var texte = parties.join(' ');
+      nom.textContent = texte || "Nom de l'invité";
+      nom.classList.toggle('vide', !texte);
+
+      var ini = ((val(champs.prenom)[0] || '') + (val(champs.nom)[0] || '')).toUpperCase() || '?';
+      avatar.textContent = ini;
+      if (ini !== dernier) {
+        avatar.classList.remove('change'); void avatar.offsetWidth; avatar.classList.add('change');
+        dernier = ini;
+      }
+
+      var c = champs.cat;
+      var label = (c && c.value) ? c.options[c.selectedIndex].text : 'Catégorie';
+      cat.textContent = label;
+      cat.style.opacity = (c && c.value) ? '1' : '.55';
+    }
+
+    Object.keys(champs).forEach(function (k) {
+      if (champs[k]) { champs[k].addEventListener('input', maj); champs[k].addEventListener('change', maj); }
+    });
+    maj();
+  })();
+</script>
+{% endblock %}

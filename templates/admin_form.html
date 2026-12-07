@@ -1,0 +1,183 @@
+{% extends 'admin/auth/baseAdmin.html' %}
+
+{% comment %}
+  Gabarit commun des formulaires d'administration (création ET modification).
+  Blocs à remplir dans la page enfant :
+    title, retour_url, retour_texte, annuler_url, icone, form_label, titre,
+    sous_titre, bouton_texte, apercu (colonne de droite), form_head (CSS), form_scripts (JS)
+  La vue doit fournir une variable « form ».
+{% endcomment %}
+
+{% block extra_head %}
+<style>
+  .retour-dash { display: inline-block; margin-bottom: 14px; font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; text-decoration: none; color: var(--doux); transition: color .3s ease, transform .4s var(--ease); }
+  .retour-dash:hover { color: var(--or); transform: translateX(-4px); }
+
+  .form-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; align-items: start; }
+  @media (min-width: 960px) {
+    .form-page { grid-template-columns: minmax(0, 1fr) 330px; }
+    .apercu { position: sticky; top: 92px; }
+  }
+
+  /* ----- En-tête ----- */
+  .form-entete { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .form-ico {
+    flex: none; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid var(--or); color: var(--or); background: radial-gradient(circle, #fffdf8 55%, rgba(227,203,147,.35));
+    animation: pop .8s var(--ease) both;
+  }
+  .form-ico svg { width: 26px; height: 26px; }
+  .form-entete h1 { margin: 0; }
+  .sous-titre { color: var(--doux); }
+  @keyframes pop { from { opacity: 0; transform: scale(.6) rotate(-12deg); } to { opacity: 1; transform: none; } }
+
+  /* ----- Carte du formulaire ----- */
+  .form-carte {
+    padding: 32px 28px; background: #fffdf8; border: 1px solid var(--ligne); box-shadow: 0 8px 28px rgba(59,50,38,.07);
+    outline: 1px solid rgba(184,147,74,.2); outline-offset: -8px; animation: monte .7s var(--ease) .1s both;
+  }
+  @keyframes monte { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 22px; }
+
+  /* ----- Champs ----- */
+  .champ label { display: block; margin-bottom: 7px; }
+  .req { margin-left: 4px; color: var(--rouge); }
+  .form-carte .controle input:not([type=checkbox]):not([type=radio]),
+  .form-carte .controle select,
+  .form-carte .controle textarea {
+    width: 100%; max-width: none; padding: 13px 14px; font-family: inherit; font-size: 15px; color: var(--texte);
+    background: #fff; border: 1px solid var(--ligne); border-radius: 2px; outline: none;
+    transition: border-color .3s ease, box-shadow .3s ease, background .3s ease;
+  }
+  .form-carte .controle select {
+    appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B8934A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 18px;
+  }
+  .form-carte .controle textarea { min-height: 110px; resize: vertical; }
+  .form-carte .controle input:hover, .form-carte .controle select:hover, .form-carte .controle textarea:hover { border-color: var(--or); }
+  .form-carte .controle input:focus, .form-carte .controle select:focus, .form-carte .controle textarea:focus {
+    border-color: var(--or); box-shadow: 0 0 0 3px rgba(184,147,74,.22);
+  }
+  .champ.a-erreur .controle input, .champ.a-erreur .controle select, .champ.a-erreur .controle textarea { border-color: var(--rouge); background: #fff8f7; }
+  .aide { margin: 6px 0 0; font-size: 12px; color: var(--doux); }
+  .erreur-champ { margin: 6px 0 0; font-size: 12.5px; color: var(--rouge); animation: glisse .5s var(--ease); }
+  @keyframes glisse { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+  .alerte-form {
+    display: flex; gap: 10px; align-items: flex-start; margin-bottom: 22px; padding: 12px 14px; font-size: 14px;
+    background: #fff1ef; border: 1px solid rgba(180,68,58,.5); border-left: 4px solid var(--rouge); color: #8c2f27;
+    animation: glisse .5s var(--ease);
+  }
+  .alerte-form svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+
+  /* ----- Boutons ----- */
+  .form-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--ligne); }
+  .btn-envoi .rond { display: none; width: 13px; height: 13px; margin-right: 9px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tourne .8s linear infinite; }
+  .btn-envoi.charge .rond { display: inline-block; }
+  .btn-envoi:disabled { cursor: wait; opacity: .85; transform: none; box-shadow: none; }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+
+  /* ----- Aperçu (colonne de droite) ----- */
+  .apercu {
+    padding: 26px 22px 28px; text-align: center; background: var(--nuit); color: #EADFC8; border: 1px solid var(--or);
+    outline: 1px solid rgba(184,147,74,.3); outline-offset: -8px; animation: monte .8s var(--ease) .25s both;
+  }
+  .apercu .label { color: var(--or-clair); }
+  .apercu h3 { margin: 6px 0 2px; font-size: 28px; font-weight: 600; color: var(--or-clair); word-break: break-word; }
+  .apercu .sous { color: #BFB39B; font-size: 14px; }
+  .apercu .pastille { display: inline-block; margin-top: 10px; padding: 4px 13px; border: 1px solid rgba(184,147,74,.6); border-radius: 20px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--or-clair); }
+  .apercu .vide { opacity: .55; }
+
+  @media (max-width: 600px) { .form-carte { padding: 24px 18px; } .form-actions .btn { flex: 1 1 100%; text-align: center; } }
+  @media (prefers-reduced-motion: reduce) { .form-carte, .apercu, .form-ico { animation: none !important; } }
+</style>
+{% block form_head %}{% endblock %}
+{% endblock %}
+
+{% block content %}
+
+  <a class="retour-dash" href="{% block retour_url %}{% url 'admin_dashboard' %}{% endblock %}">← {% block retour_texte %}Retour{% endblock %}</a>
+
+  <div class="form-page">
+
+    <div class="form-principal">
+      <div class="form-entete">
+        <div class="form-ico">{% block icone %}{% endblock %}</div>
+        <div>
+          <p class="label">{% block form_label %}Création{% endblock %}</p>
+          <h1>{% block titre %}{% endblock %}</h1>
+          <p class="sous-titre">{% block sous_titre %}{% endblock %}</p>
+        </div>
+      </div>
+
+      <div class="form-carte">
+        <form method="post" novalidate id="form-admin">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+          <div class="alerte-form" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.01"/></svg>
+            <div>{% for erreur in form.non_field_errors %}{{ erreur }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+          </div>
+          {% endif %}
+
+          {% for cache in form.hidden_fields %}{{ cache }}{% endfor %}
+
+          <div class="grille">
+            {% for field in form.visible_fields %}
+            <div class="champ{% if field.errors %} a-erreur{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="req" aria-hidden="true">*</span>{% endif %}</label>
+              <div class="controle">{{ field }}</div>
+              {% if field.help_text %}<p class="aide">{{ field.help_text }}</p>{% endif %}
+              {% for erreur in field.errors %}<p class="erreur-champ">{{ erreur }}</p>{% endfor %}
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="form-actions">
+            <a class="btn btn-gray" href="{% block annuler_url %}{% url 'admin_dashboard' %}{% endblock %}">Annuler</a>
+            <button type="submit" class="btn btn-envoi" id="btn-envoi"><span class="rond"></span><span class="texte">{% block bouton_texte %}Enregistrer{% endblock %}</span></button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <aside class="apercu" aria-label="Aperçu en direct">
+      <p class="label">Aperçu</p>
+      {% block apercu %}{% endblock %}
+    </aside>
+
+  </div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var f = document.getElementById('form-admin');
+    if (!f) return;
+    var b = document.getElementById('btn-envoi');
+
+    /* Bouton en chargement (évite le double envoi) */
+    f.addEventListener('submit', function () {
+      b.classList.add('charge'); b.disabled = true;
+      b.querySelector('.texte').textContent = 'Enregistrement…';
+    });
+    /* Retour arrière du navigateur : on réactive le bouton */
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) { b.classList.remove('charge'); b.disabled = false; b.querySelector('.texte').textContent = b.dataset.texte || 'Enregistrer'; }
+    });
+    b.dataset.texte = b.querySelector('.texte').textContent;
+
+    /* Focus : premier champ en erreur, sinon premier champ */
+    var err = f.querySelector('.a-erreur input, .a-erreur select, .a-erreur textarea');
+    var premier = err || f.querySelector('.controle input:not([type=hidden]), .controle select, .controle textarea');
+    if (premier) {
+      premier.focus({ preventScroll: true });
+      if (err) err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  })();
+</script>
+{% block form_scripts %}{% endblock %}
+{% endblock %}

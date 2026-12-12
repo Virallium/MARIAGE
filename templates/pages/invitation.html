@@ -90,18 +90,13 @@
   }
   .plateau b { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 42px; font-weight: 600; line-height: 1; color: var(--or-clair); }
   .plateau small { font-family: 'Montserrat', sans-serif; font-size: 9px; letter-spacing: .24em; text-transform: uppercase; color: #BFB39B; }
-
   .siege {
-    position: absolute; left: 50%; top: 50%; width: var(--t, 14px); height: var(--t, 14px); margin: calc(var(--t, 14px) / -2);
+    position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px;
     border-radius: 50%; border: 1px solid rgba(184,147,74,.75); background: transparent; opacity: 0;
     transform: rotate(var(--a)) translateY(-112px) scale(.2);
     transition: opacity .6s var(--ease) var(--d, 0s), transform .9s var(--ease) var(--d, 0s);
   }
   .table-ronde.visible .siege { opacity: 1; transform: rotate(var(--a)) translateY(-94px); }
-  .siege.mien { background: var(--or-clair); border-color: var(--or-clair); box-shadow: 0 0 14px rgba(227,203,147,.9); }
-  .table-ronde.visible .siege.mien { animation: souffle 2.6s ease-in-out 1.6s infinite; }
-  @keyframes souffle { 0%, 100% { box-shadow: 0 0 10px rgba(227,203,147,.7); } 50% { box-shadow: 0 0 24px rgba(227,203,147,1); } }
-
   /* ================= Confirmation ================= */
   .rsvp { margin-top: 38px; }
   .rsvp .bouton { margin-top: 0; }
@@ -153,17 +148,16 @@
         <div class="perfo" aria-hidden="true"></div>
 
         <div class="billet-bas">
-          <div class="table-ronde" id="table-ronde" data-cap="{{ table.capacite }}" data-mien="{% if inv.type_invitation == 'Couple' %}2{% else %}1{% endif %}" aria-hidden="true">
-            <div class="plateau"><b>{{ table.capacite }}</b><small>place{{ table.capacite|pluralize }}</small></div>
+          <div class="table-ronde" id="table-ronde" aria-hidden="true">
+            <div class="plateau"><b>10</b><small>places</small></div>
           </div>
 
           <div class="infos-table">
             <p class="label">Votre table</p>
             <h3>{{ table.description }}</h3>
-            <p class="capacite">{{ table.capacite }} place{{ table.capacite|pluralize }} autour de la table</p>
+            <p class="capacite">10 places autour de la table</p>
             <div class="legende">
-              <span><i class="mien"></i>{% if inv.type_invitation == 'Couple' %}Vos 2 places sont reservée{% else %}Votre place est reservée{% endif %}</span>
-              <span><i></i>Autres convives</span>
+              <span>{% if inv.type_invitation == 'Couple' %}Vos 2 places sont réservées{% else %}Votre place est réservée{% endif %}</span>
             </div>
             <p class="ref">N° {{ inv.uuid|stringformat:"s"|slice:":8"|upper }}</p>
           </div>
@@ -196,14 +190,10 @@
       /* ---------- Places autour de la table ---------- */
       var rond = document.getElementById('table-ronde');
       if (rond) {
-        var cap = parseInt(rond.dataset.cap, 10) || 0;
-        var mien = Math.min(parseInt(rond.dataset.mien, 10) || 1, cap);
-        var n = Math.min(cap, 40), taille = n > 24 ? 9 : 14;
-        for (var i = 0; i < n; i++) {
+        for (var i = 0; i < 10; i++) {
           var s = document.createElement('span');
-          s.className = 'siege' + (i < mien ? ' mien' : '');
-          s.style.setProperty('--a', (360 / n * i) + 'deg');
-          s.style.setProperty('--t', taille + 'px');
+          s.className = 'siege';
+          s.style.setProperty('--a', (36 * i) + 'deg');
           s.style.setProperty('--d', (0.3 + i * 0.05) + 's');
           rond.appendChild(s);
         }

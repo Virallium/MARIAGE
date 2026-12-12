@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Sum
 from django.db.models import F
+from django.db import transaction
 
 from .models import Table, Invitation, Invites
 from .forms import TableForm, InvitationForm, InvitesForm

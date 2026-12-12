@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Modification{% endblock %}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 40px 16px; background: #241c14; color: #2e261d; font-family: Georgia, 'Times New Roman', serif; }
+    main { max-width: 520px; margin: auto; background: #fbf8f2; border-top: 6px solid #b8934a; padding: 32px; border-radius: 4px; }
+    h1 { margin: 0 0 24px; font-weight: 600; }
+    .champ { margin-bottom: 18px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; }
+    input:not([type=checkbox]):not([type=radio]), select, textarea {
+      width: 100%; padding: 11px 12px; font: inherit; border: 1px solid #c9bda5; border-radius: 4px; background: #fff; }
+    :focus-visible { outline: 3px solid #b8934a; outline-offset: 2px; }
+    .aide { font-size: 14px; color: #6d6253; }
+    .errorlist { margin: 6px 0; padding: 0; list-style: none; color: #a32d20; }
+    .actions { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 28px; }
+    button { padding: 12px 24px; font: inherit; border: 0; border-radius: 4px; background: #241c14; color: #f3e6c6; cursor: pointer; }
+    a { color: #6d5222; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{% block entete %}Modification{% endblock %}</h1>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for champ in form.hidden_fields %}{{ champ }}{% endfor %}
+      {% for champ in form.visible_fields %}
+        <div class="champ">
+          {{ champ.label_tag }}
+          {{ champ }}
+          {% if champ.help_text %}<div class="aide">{{ champ.help_text }}</div>{% endif %}
+          {{ champ.errors }}
+        </div>
+      {% endfor %}
+      <div class="actions">
+        <button type="submit">Enregistrer les modifications</button>
+        <a href="{% block retour %}#{% endblock %}">Annuler</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

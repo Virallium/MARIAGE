@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Sum
+from django.db.models import F
 
 from .models import Table, Invitation, Invites
 from .forms import TableForm, InvitationForm, InvitesForm
@@ -97,7 +98,6 @@ def list_invitations(request):
     invitations = Invitation.objects.select_related('idInvites', 'idTable').order_by('type_invitation')
     return render(request, 'admin/auth/list_invitations.html', {'invitations': invitations})
 
-
 @login_required(login_url='login_admin')
 def create_invitation(request):
     if not request.user.is_staff:
@@ -105,16 +105,22 @@ def create_invitation(request):
     if request.method == 'POST':
         form = InvitationForm(request.POST)
         if form.is_valid():
-            form.save()
-            messages.success(request, 'La table a été créée avec succès.')
-            return redirect('list_invitations')
+            table = form.cleaned_data['idTable']
+            besoin = 2 if form.cleaned_data['type_invitation'] == 'Couple' else 1
+            if table.capacite < besoin:
+                form.add_error('idTable', f"Table pleine : il reste {table.capacite} place(s), il en faut {besoin}.")
+            else:
+                form.save()
+                table.capacite -= besoin
+                table.save()
+                messages.success(request, "L'invitation a été créée avec succès.")
+                return redirect('list_invitations')
         else:
             form.add_error(None, 'Veuillez corriger les erreurs ci-dessous.')
     else:
         form = InvitationForm()
     return render(request, 'admin/auth/create_invitation.html', {'form': form})
-
-
+    
 @login_required(login_url='login_admin')
 def modify_invitation(request, pk):
     if not request.user.is_staff:
@@ -136,11 +142,16 @@ def delete_invitation(request, pk):
     if not request.user.is_staff:
         return redirect('login_admin')
     invitation = get_object_or_404(Invitation, pk=pk)
-    invitation.delete()
+
+    # places à rendre : Couple = 2, Singleton = 1
+    places = 2 if invitation.type_invitation == 'Couple' else 1
+
+    with transaction.atomic():  # tout réussit ou rien n'est modifié
+        Table.objects.filter(pk=invitation.idTable_id).update(capacite=F('capacite') + places)
+        invitation.delete()
+
     messages.success(request, "L'invitation a été supprimée avec succès.")
     return redirect('list_invitations')
-
-
 # ================================ INVITÉS ================================
 @login_required(login_url='login_admin')
 def list_invites(request):
@@ -208,3 +219,8 @@ def handle_page_not_found(request, exception):
 
 def home(request):
     return render(request, 'pages/index.html')
+
+# def conversion_pdf(request):
+# def conversion_pdf(request, uuid):
+    
+#     return

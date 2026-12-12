@@ -15,6 +15,16 @@ class TableForm(forms.ModelForm):
                 'placeholder': "Capacité de la table",
             }),
         }
+    def clean(self):
+        cleaned= super().clean()
+        description =(cleaned.get(k) for k in ('description'))
+        if description:
+            doublons = Table.objects.filter(description__iexact=description)
+            if self.instance.pk:
+                doublons = doublons.exclude(pk=self.instance.pk)
+            if doublons.exists():
+                raise forms.ValidationError("Une table avec la même description existe déjà.")
+        return cleaned
         
 class InvitationForm(forms.ModelForm):
     class Meta:
@@ -31,6 +41,7 @@ class InvitationForm(forms.ModelForm):
                 'class': 'form-control',
             }),
         }
+    
         
 class InvitesForm(forms.ModelForm):
     class Meta:
@@ -53,3 +64,13 @@ class InvitesForm(forms.ModelForm):
                 'class': 'form-control',
             }),
         }
+    def clean(self):
+        cleaned= super().clean()
+        nom, postnom,prenom =(cleaned.get(k) for k in ('nom', 'postnom', 'prenom'))
+        if nom and postnom and prenom:
+            doublons = Invites.objects.filter(nom__iexact=nom, postnom__iexact=postnom, prenom__iexact=prenom)
+            if self.instance.pk:
+                doublons = doublons.exclude(pk=self.instance.pk)
+            if doublons.exists():
+                raise forms.ValidationError("Un invité avec le même nom, postnom et prénom existe déjà.")
+        return cleaned

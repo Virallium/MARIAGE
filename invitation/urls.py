@@ -17,6 +17,7 @@ urlpatterns = [
     path('admin/invitations/<int:pk>/modifier/', views.modify_invitation, name='modify_invitation'),
     path('admin/invitations/<int:pk>/supprimer/', views.delete_invitation, name='delete_invitation'),
     path('invitations/<uuid:uuid>/', views.invitation, name='invitation'),
+    # path('invitations/pdf/<uuid:uuid>/', views.conversion_pdf, name='conversion_pdf'),
 
     # Invités
     path('admin/invites/', views.list_invites, name='list_invites'),

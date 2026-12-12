@@ -1,12 +1,230 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Invitation</title>
-</head>
-<body style="font-family:sans-serif; text-align:center; padding:40px;">
-  <h1>Vous êtes invité(e) !</h1>
-  <p>{{ invitation }}</p>
-  <p>Type : {{ invitation.type_invitation }}</p>
-</body>
-</html>
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Invitation — Raphaël & Beniel{% endblock %}
+
+{# Lien personnel : pas d'indexation, aperçu générique (WhatsApp, Facebook…) #}
+{% block meta %}
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Vous êtes invité(e) au mariage de Raphaël & Beniel">
+  <meta property="og:description" content="Ouvrez votre invitation personnelle : votre table et vos places vous attendent.">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'photos/principale.jpeg' %}">
+{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* Réutilise les variables, polices et classes de base.html (.creme, .contenu, .label, .filet, .bouton, .reveal, .or-texte, .script) */
+
+  .perso { position: relative; overflow: hidden; }
+  .perso::before, .perso::after {
+    content: ''; position: absolute; width: 380px; height: 380px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(184,147,74,.16), transparent 70%);
+  }
+  .perso::before { top: -140px; left: -140px; }
+  .perso::after { bottom: -140px; right: -140px; }
+  .perso .contenu { position: relative; z-index: 1; }
+
+  /* ================= Billet ================= */
+  .billet {
+    position: relative; margin: 38px auto 0; max-width: 640px; text-align: center; color: #EADFC8; overflow: hidden;
+    background: radial-gradient(circle at 50% 0%, #34291d, var(--nuit) 65%);
+    border: 1px solid var(--or); outline: 1px solid rgba(184,147,74,.35); outline-offset: -9px;
+    box-shadow: 0 34px 70px rgba(36,28,20,.35);
+    transition: transform .7s var(--ease), box-shadow .7s ease;
+  }
+  .billet:hover { transform: translateY(-6px) rotate(-.3deg); box-shadow: 0 44px 80px rgba(36,28,20,.42); }
+  .billet::after { /* reflet qui traverse le billet */
+    content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 35%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(240,220,166,.14), transparent);
+    transform: skewX(-20deg); animation: reflet 7s ease-in-out 2s infinite;
+  }
+  @keyframes reflet { 0%, 60% { left: -60%; } 100% { left: 140%; } }
+
+  .billet-haut { padding: 48px 28px 34px; }
+  .billet-haut .label { color: var(--or-clair); }
+  .billet-haut .filet { margin: 14px auto 8px; }
+  .nom-invite { font-size: clamp(42px, 10vw, 68px); line-height: 1.12; word-break: break-word; margin: 6px 0 12px; }
+  .sous-nom { max-width: 420px; margin: 0 auto; color: #BFB39B; font-size: 19px; }
+
+  .jeton {
+    display: inline-flex; align-items: center; gap: 10px; margin-top: 22px; padding: 8px 20px 8px 14px;
+    border: 1px solid rgba(184,147,74,.6); border-radius: 40px; background: rgba(184,147,74,.1);
+    font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--or-clair);
+  }
+  .jeton svg { width: 26px; height: 26px; }
+
+  /* Ligne de perforation avec les deux encoches */
+  .perfo { position: relative; height: 0; margin: 0 22px; border-top: 2px dashed rgba(184,147,74,.5); }
+  .perfo::before, .perfo::after {
+    content: ''; position: absolute; top: -17px; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--creme); border: 1px solid var(--or);
+  }
+  .perfo::before { left: -39px; }
+  .perfo::after { right: -39px; }
+
+  .billet-bas { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 38px 28px 46px; }
+  .infos-table { text-align: center; }
+  .infos-table .label { color: var(--or-clair); }
+  .infos-table h3 { margin: 4px 0 6px; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 36px; font-weight: 600; line-height: 1.15; color: var(--or-clair); }
+  .infos-table .capacite { color: #BFB39B; font-size: 17px; }
+  .legende { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 14px; font-size: 14px; color: #BFB39B; }
+  .legende span { display: inline-flex; align-items: center; gap: 8px; }
+  .legende i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(184,147,74,.8); }
+  .legende i.mien { background: var(--or-clair); border-color: var(--or-clair); box-shadow: 0 0 10px rgba(227,203,147,.8); }
+  .ref { margin-top: 18px; font-family: 'Montserrat', sans-serif; font-size: 10.5px; letter-spacing: .3em; color: rgba(191,179,155,.75); }
+
+  @media (min-width: 640px) {
+    .billet-bas { flex-direction: row; justify-content: center; gap: 44px; }
+    .infos-table { text-align: left; }
+    .legende { justify-content: flex-start; }
+  }
+
+  /* ================= Table ronde et places ================= */
+  .table-ronde { position: relative; flex: none; width: 220px; height: 220px; }
+  .table-ronde .plateau {
+    position: absolute; left: 50%; top: 50%; width: 118px; height: 118px; margin: -59px 0 0 -59px; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 1px solid var(--or); background: radial-gradient(circle, rgba(184,147,74,.24), rgba(184,147,74,.05));
+    box-shadow: 0 0 34px rgba(184,147,74,.2);
+  }
+  .plateau b { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 42px; font-weight: 600; line-height: 1; color: var(--or-clair); }
+  .plateau small { font-family: 'Montserrat', sans-serif; font-size: 9px; letter-spacing: .24em; text-transform: uppercase; color: #BFB39B; }
+
+  .siege {
+    position: absolute; left: 50%; top: 50%; width: var(--t, 14px); height: var(--t, 14px); margin: calc(var(--t, 14px) / -2);
+    border-radius: 50%; border: 1px solid rgba(184,147,74,.75); background: transparent; opacity: 0;
+    transform: rotate(var(--a)) translateY(-112px) scale(.2);
+    transition: opacity .6s var(--ease) var(--d, 0s), transform .9s var(--ease) var(--d, 0s);
+  }
+  .table-ronde.visible .siege { opacity: 1; transform: rotate(var(--a)) translateY(-94px); }
+  .siege.mien { background: var(--or-clair); border-color: var(--or-clair); box-shadow: 0 0 14px rgba(227,203,147,.9); }
+  .table-ronde.visible .siege.mien { animation: souffle 2.6s ease-in-out 1.6s infinite; }
+  @keyframes souffle { 0%, 100% { box-shadow: 0 0 10px rgba(227,203,147,.7); } 50% { box-shadow: 0 0 24px rgba(227,203,147,1); } }
+
+  /* ================= Confirmation ================= */
+  .rsvp { margin-top: 38px; }
+  .rsvp .bouton { margin-top: 0; }
+  .note-entree { margin-top: 18px; font-size: 16px; color: var(--doux); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .billet::after { display: none; }
+    .siege { opacity: 1; transform: rotate(var(--a)) translateY(-94px); }
+  }
+</style>
+{% endblock %}
+
+{# Reprend toute la page de base.html (sans la modifier), puis ajoute le billet personnel.
+   Le script en bas déplace le billet juste après la section « Message ». #}
+{% block corps %}
+  {{ block.super }}
+
+  {% with inv=invitation invite=invitation.idInvites table=invitation.idTable %}
+  <section class="creme perso" id="perso">
+    <div class="contenu" style="max-width:760px;">
+      <p class="label reveal">Invitation personnelle</p>
+      <h2 class="reveal" style="--d:.15s">Vous êtes <em>invité(e)</em></h2>
+      <div class="filet reveal" style="--d:.3s">❦</div>
+
+      <article class="billet reveal zoom" style="--d:.4s" aria-label="Votre invitation">
+        <div class="billet-haut">
+          <p class="label">Raphaël &amp; Beniel · Mariage</p>
+          <div class="filet">✦</div>
+
+          <p class="nom-invite script or-texte">{{ invite.nom }} {{ invite.postnom }} {{ invite.prenom }}</p>
+
+          {% if inv.type_invitation == 'Couple' %}
+            <p class="sous-nom">Nous avons la joie de vous convier, vous et votre accompagnant(e), à célébrer notre union.</p>
+          {% else %}
+            <p class="sous-nom">Nous avons la joie de vous convier personnellement à célébrer notre union.</p>
+          {% endif %}
+
+          <span class="jeton">
+            {% if inv.type_invitation == 'Couple' %}
+              <svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="8" r="3.5"/><path d="M4 21c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/><circle cx="23" cy="9" r="3"/><path d="M20.5 15.8c3.3.2 5.6 1.8 6.3 5.2"/></svg>
+              Invitation · Couple
+            {% else %}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21c.7-3.7 3.5-5.5 7-5.5s6.3 1.8 7 5.5"/></svg>
+              Invitation · Personnelle
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="perfo" aria-hidden="true"></div>
+
+        <div class="billet-bas">
+          <div class="table-ronde" id="table-ronde" data-cap="{{ table.capacite }}" data-mien="{% if inv.type_invitation == 'Couple' %}2{% else %}1{% endif %}" aria-hidden="true">
+            <div class="plateau"><b>{{ table.capacite }}</b><small>place{{ table.capacite|pluralize }}</small></div>
+          </div>
+
+          <div class="infos-table">
+            <p class="label">Votre table</p>
+            <h3>{{ table.description }}</h3>
+            <p class="capacite">{{ table.capacite }} place{{ table.capacite|pluralize }} autour de la table</p>
+            <div class="legende">
+              <span><i class="mien"></i>{% if inv.type_invitation == 'Couple' %}Vos 2 places sont reservée{% else %}Votre place est reservée{% endif %}</span>
+              <span><i></i>Autres convives</span>
+            </div>
+            <p class="ref">N° {{ inv.uuid|stringformat:"s"|slice:":8"|upper }}</p>
+          </div>
+        </div>
+      </article>
+
+      <div class="rsvp reveal" style="--d:.2s">
+        <!-- ✏️ À MODIFIER : numéro WhatsApp des mariés, avec l'indicatif et sans « + » (ex. 243812345678). Laissé vide, le bouton est masqué. -->
+        <a class="bouton" id="rsvp" href="#" target="_blank" rel="noopener" data-tel=""
+           data-nom="{{ invite.prenom }} {{ invite.nom }}" data-type="{{ inv.type_invitation }}" data-table="{{ table.description }}">Confirmer ma présence</a>
+        <p class="note-entree">Présentez cette invitation à l'entrée de la réception.</p>
+        {% comment %} <a class="btn btn-gray" href="{% url 'conversion_pdf' %}">Exporter en PDF</a> {% endcomment %}
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      /* ---------- Placement : juste après la section « Message » ---------- */
+      var perso = document.getElementById('perso');
+      var hero = document.getElementById('hero');
+      if (perso && hero && hero.nextElementSibling) hero.nextElementSibling.after(perso);
+
+      /* ---------- Apparition au défilement (ces éléments sont créés après le script de base.html) ---------- */
+      var revele = new IntersectionObserver(function (entrees) {
+        entrees.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('vu'); revele.unobserve(e.target); } });
+      }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+      if (perso) perso.querySelectorAll('.reveal').forEach(function (el) { revele.observe(el); });
+
+      /* ---------- Places autour de la table ---------- */
+      var rond = document.getElementById('table-ronde');
+      if (rond) {
+        var cap = parseInt(rond.dataset.cap, 10) || 0;
+        var mien = Math.min(parseInt(rond.dataset.mien, 10) || 1, cap);
+        var n = Math.min(cap, 40), taille = n > 24 ? 9 : 14;
+        for (var i = 0; i < n; i++) {
+          var s = document.createElement('span');
+          s.className = 'siege' + (i < mien ? ' mien' : '');
+          s.style.setProperty('--a', (360 / n * i) + 'deg');
+          s.style.setProperty('--t', taille + 'px');
+          s.style.setProperty('--d', (0.3 + i * 0.05) + 's');
+          rond.appendChild(s);
+        }
+        var vueTable = new IntersectionObserver(function (e) {
+          if (e[0].isIntersecting) { rond.classList.add('visible'); vueTable.disconnect(); }
+        }, { threshold: 0.3 });
+        vueTable.observe(rond);
+      }
+
+      /* ---------- Confirmation par WhatsApp ---------- */
+      var r = document.getElementById('rsvp');
+      if (r) {
+        var tel = (r.dataset.tel || '').replace(/\D/g, '');
+        if (!tel) { r.style.display = 'none'; }
+        else {
+          var msg = 'Bonjour, je confirme ma présence au mariage de Raphaël et Beniel. Invité(e) : ' + r.dataset.nom +
+                    ' (' + r.dataset.type + '). Table : ' + r.dataset.table + '.';
+          r.href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(msg);
+        }
+      }
+    })();
+  </script>
+  {% endwith %}
+{% endblock %}
